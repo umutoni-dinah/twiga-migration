@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { AppProvider } from "./context/AppContext";
 import { useDispatch, useSelector } from "react-redux";
 import { themeToggled } from "./features/ui/uiSlice.js";
 import { useThemeEffect } from "./hooks/useThemeEffect.js";
@@ -478,9 +477,5 @@ function Planner() {
 
 export default function App() {
   useThemeEffect();
-  return (
-    <AppProvider>
-      <Planner />
-    </AppProvider>
-  );
+  return <Planner />;
 }
