@@ -13,7 +13,34 @@ import {
   selectAllSubjects,
   subjectAdded,
 } from "./features/subjects/subjectsSlice.js";
+import { timerStarted, timerStopped } from "./features/timer/timerSlice.js";
+import { selectMinutesPerSubjectThisWeek } from "./features/sessions/sessionsSlice.js";
 
+
+function TimerDisplay() {
+  const running = useSelector((rootState) => rootState.timer.running);
+  const startedAt = useSelector((rootState) => rootState.timer.startedAt);
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    setNow(Date.now());
+    if (!running || !startedAt) return;
+
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [running, startedAt]);
+
+  const elapsed = running && startedAt
+    ? Math.max(0, Math.floor((now - startedAt) / 1000))
+    : 0;
+
+  return (
+    <div className="my-6 text-center text-5xl font-bold tabular-nums">
+      {String(Math.floor(elapsed / 60)).padStart(2, "0")}:
+      {String(elapsed % 60).padStart(2, "0")}
+    </div>
+  );
+}
 function Planner() {
   const { state, dispatch } = useApp();
 const reduxDispatch = useDispatch();
@@ -25,11 +52,14 @@ const completedCount = useSelector(selectCompletedCount);
 const [draft, setDraft] = useState("");
 const [newSubject, setNewSubject] = useState("");
 const [selectedSubject, setSelectedSubject] = useState(subjects[0]?.id ?? "");
-  useEffect(() => {
-    if (!state.timer.running) return;
-    const interval = setInterval(() => dispatch({ type: "TICK_TIMER" }), 1000);
-    return () => clearInterval(interval);
-  }, [state.timer.running, dispatch]);
+const timer = useSelector((rootState) => rootState.timer);
+const sessions = useSelector((rootState) => rootState.sessions);
+const today = new Date().toISOString().slice(0, 10);
+const weeklyMinutes = useSelector((rootState) =>
+  selectMinutesPerSubjectThisWeek(rootState, today)
+);
+
+  
 
   const dark = theme === "dark";
   const panel = dark
@@ -50,12 +80,12 @@ const [selectedSubject, setSelectedSubject] = useState(subjects[0]?.id ?? "");
       (state.filter === "done" && task.done);
     return matchesSearch && matchesFilter;
   });
-  const studyMinutes = state.sessions.reduce(
+  const studyMinutes = sessions.reduce(
     (sum, session) => sum + session.minutes,
     0,
   );
   const activeSubject = subjects.find(
-    (subject) => subject.id === state.timer.subjectId,
+    (subject) => subject.id === timer.subjectId,
   );
 
   function addTask(event) {
@@ -73,15 +103,12 @@ const [selectedSubject, setSelectedSubject] = useState(subjects[0]?.id ?? "");
   }
 
   function stopTimer() {
-    dispatch({
-      type: "STOP_TIMER",
-      session: {
-        id: String(Date.now()),
-        subjectId: state.timer.subjectId,
-        minutes: Math.max(1, Math.round(state.timer.elapsedSeconds / 60)),
-        endedAt: new Date().toISOString(),
-      },
-    });
+   reduxDispatch(
+  timerStopped({
+    startedAt: timer.startedAt,
+    subjectId: timer.subjectId,
+  })
+);
   }
 
   function addSubject(event) {
@@ -144,8 +171,8 @@ const [selectedSubject, setSelectedSubject] = useState(subjects[0]?.id ?? "");
         <section className="mb-6 grid gap-4 sm:grid-cols-3">
           {[
             ["Tasks completed", `${completedCount} / ${tasks.length}`, "✅"],
-            ["Study sessions", String(state.sessions.length), "📚"],
-            ["Minutes studied", String(studyMinutes), "⏱️"],
+            ["Study sessions", String(sessions.length), "📚"],
+            ["Minutes this week", String(studyMinutes), "⏱️"],
           ].map(([label, value, icon]) => (
             <article key={label} className={`rounded-2xl border p-5 ${panel}`}>
               <p className={muted}>
@@ -261,14 +288,8 @@ const [selectedSubject, setSelectedSubject] = useState(subjects[0]?.id ?? "");
               <p className={`mt-1 ${muted}`}>
                 Choose a subject and focus for a while.
               </p>
-              <div className="my-6 text-center text-5xl font-bold tabular-nums">
-                {String(Math.floor(state.timer.elapsedSeconds / 60)).padStart(
-                  2,
-                  "0",
-                )}
-                :{String(state.timer.elapsedSeconds % 60).padStart(2, "0")}
-              </div>
-              {state.timer.running ? (
+              <TimerDisplay />
+              {timer.running ? (
                 <div className="text-center">
                   <p className={`mb-3 ${muted}`}>
                     Studying {activeSubject?.name}
@@ -294,12 +315,7 @@ const [selectedSubject, setSelectedSubject] = useState(subjects[0]?.id ?? "");
                     ))}
                   </select>
                   <button
-                    onClick={() =>
-                      dispatch({
-                        type: "START_TIMER",
-                        subjectId: selectedSubject,
-                      })
-                    }
+                    onClick={() => reduxDispatch(timerStarted(selectedSubject))}
                     className="rounded-xl bg-teal-600 px-5 py-2 font-semibold text-white"
                   >
                     Start
@@ -337,13 +353,13 @@ const [selectedSubject, setSelectedSubject] = useState(subjects[0]?.id ?? "");
 
             <section className={`rounded-2xl border p-5 sm:p-6 ${panel}`}>
               <h2 className="text-xl font-bold">Recent sessions</h2>
-              {state.sessions.length === 0 ? (
+              {sessions.length === 0 ? (
                 <p className={`mt-2 ${muted}`}>
                   Your study history will show here.
                 </p>
               ) : (
                 <ul className="mt-3 space-y-2">
-                  {state.sessions
+                  {sessions
                     .slice(-4)
                     .reverse()
                     .map((session) => {
