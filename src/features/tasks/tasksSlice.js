@@ -1,4 +1,5 @@
 import { createSelector, createSlice, nanoid } from "@reduxjs/toolkit";
+import { loggedOut } from "../auth/authSlice.js";
 
 const initialState = [
   { id: "t1", title: "Revise algebra", subjectId: "math", done: false, dueDate: "2026-12-10" },
@@ -14,6 +15,7 @@ const tasksSlice = createSlice({
       reducer(state, action) {
         state.push(action.payload);
       },
+
       prepare(task) {
         return {
           payload: {
@@ -22,6 +24,7 @@ const tasksSlice = createSlice({
             createdAt: new Date().toISOString(),
           },
         };
+
       },
     },
     taskToggled(state, action) {
@@ -32,6 +35,9 @@ const tasksSlice = createSlice({
       return state.filter((task) => task.id !== action.payload);
     },
   },
+  extraReducers(builder) {
+  builder.addCase(loggedOut, () => initialState);
+},
 });
 
 export const { taskAdded, taskToggled, taskDeleted } = tasksSlice.actions;

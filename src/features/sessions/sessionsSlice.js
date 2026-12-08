@@ -1,6 +1,6 @@
 import { createSelector, createSlice } from "@reduxjs/toolkit";
 import { timerStopped } from "../timer/timerSlice.js";
-
+import { loggedOut } from "../auth/authSlice.js";
 function loadSavedSessions() {
   try {
     return JSON.parse(localStorage.getItem("twiga"))?.sessions ?? [];
@@ -8,10 +8,10 @@ function loadSavedSessions() {
     return [];
   }
 }
-
+const initialState = loadSavedSessions();
 const sessionsSlice = createSlice({
   name: "sessions",
-  initialState: loadSavedSessions(),
+    initialState,
   reducers: {},
   extraReducers(builder) {
     builder.addCase(timerStopped, (state, action) => {
@@ -25,8 +25,10 @@ const sessionsSlice = createSlice({
         endedAt: new Date(stoppedAt).toISOString(),
       });
     });
+    builder.addCase(loggedOut, () => initialState);
   },
 });
+
 
 const selectAllSessions = (state) => state.sessions;
 

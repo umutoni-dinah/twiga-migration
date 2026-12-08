@@ -7,7 +7,6 @@ const startingState = {
   search: "",
   timer: { running: false, startedAt: null, subjectId: null, elapsedSeconds: 0 },
   sessions: [],
-  user: null,
 };
 
 function loadFromStorage() {
@@ -17,6 +16,7 @@ function loadFromStorage() {
   delete saved.theme;
   delete saved.tasks;
   delete saved.subjects;
+  delete saved.user;
 }
     return { ...startingState, ...saved };
   } catch {
@@ -43,10 +43,6 @@ function appReducer(state, action) {
         timer: { running: false, startedAt: null, subjectId: null, elapsedSeconds: 0 },
         sessions: [...state.sessions, action.session],
       };
-    case "LOGIN":
-      return { ...state, user: action.user };
-    case "LOGOUT":
-      return { ...state, user: null };
     default:
       return state;
   }

@@ -15,7 +15,7 @@ import {
 } from "./features/subjects/subjectsSlice.js";
 import { timerStarted, timerStopped } from "./features/timer/timerSlice.js";
 import { selectMinutesPerSubjectThisWeek } from "./features/sessions/sessionsSlice.js";
-
+import { loggedIn, loggedOut } from "./features/auth/authSlice.js";
 
 function TimerDisplay() {
   const running = useSelector((rootState) => rootState.timer.running);
@@ -87,7 +87,7 @@ const weeklyMinutes = useSelector((rootState) =>
   const activeSubject = subjects.find(
     (subject) => subject.id === timer.subjectId,
   );
-
+const user = useSelector((rootState) => rootState.auth.user);
   function addTask(event) {
     event.preventDefault();
     if (!draft.trim()) return;
@@ -148,19 +148,17 @@ const weeklyMinutes = useSelector((rootState) =>
             >
               {dark ? "☀️ Light" : "🌙 Dark"}
             </button>
-            {state.user ? (
+            {user ? (
               <button
                 className="rounded-xl bg-teal-600 px-4 py-2 font-semibold text-white"
-                onClick={() => dispatch({ type: "LOGOUT" })}
+               onClick={() => reduxDispatch(loggedOut())}
               >
-                {state.user.name} · Log out
+                {user.name} · Log out
               </button>
             ) : (
               <button
                 className="rounded-xl bg-teal-600 px-4 py-2 font-semibold text-white"
-                onClick={() =>
-                  dispatch({ type: "LOGIN", user: { name: "Student" } })
-                }
+                onClick={() => reduxDispatch(loggedIn({ name: "Student" }))}
               >
                 Log in
               </button>
