@@ -3,16 +3,6 @@ import { createContext, useContext, useEffect, useReducer } from "react";
 const AppContext = createContext(null);
 
 const startingState = {
-  tasks: [
-    { id: "t1", title: "Revise algebra", subjectId: "math", done: false, dueDate: "2026-12-10" },
-    { id: "t2", title: "Read chapter 4", subjectId: "biology", done: true, dueDate: "2026-12-07" },
-    { id: "t3", title: "Practice essay plan", subjectId: "english", done: false, dueDate: "2026-12-12" },
-  ],
-  subjects: [
-    { id: "math", name: "Mathematics", color: "violet" },
-    { id: "biology", name: "Biology", color: "emerald" },
-    { id: "english", name: "English", color: "amber" },
-  ],
   filter: "all",
   search: "",
   timer: { running: false, startedAt: null, subjectId: null, elapsedSeconds: 0 },
@@ -23,7 +13,11 @@ const startingState = {
 function loadFromStorage() {
   try {
     const saved = JSON.parse(localStorage.getItem("twiga"));
-    if (saved) delete saved.theme;
+   if (saved) {
+  delete saved.theme;
+  delete saved.tasks;
+  delete saved.subjects;
+}
     return { ...startingState, ...saved };
   } catch {
     return startingState;
@@ -32,19 +26,6 @@ function loadFromStorage() {
 
 function appReducer(state, action) {
   switch (action.type) {
-    case "ADD_TASK":
-      return { ...state, tasks: [...state.tasks, action.task] };
-    case "TOGGLE_TASK":
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.id ? { ...task, done: !task.done } : task
-        ),
-      };
-    case "DELETE_TASK":
-      return { ...state, tasks: state.tasks.filter((task) => task.id !== action.id) };
-    case "ADD_SUBJECT":
-      return { ...state, subjects: [...state.subjects, action.subject] };
     case "SET_FILTER":
       return { ...state, filter: action.filter };
     case "SET_SEARCH":

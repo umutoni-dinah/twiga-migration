@@ -3,16 +3,28 @@ import { AppProvider, useApp } from "./context/AppContext";
 import { useDispatch, useSelector } from "react-redux";
 import { themeToggled } from "./features/ui/uiSlice.js";
 import { useThemeEffect } from "./hooks/useThemeEffect.js";
-
+import {
+  taskAdded,
+  taskDeleted,
+  taskToggled,
+  selectCompletedCount,
+} from "./features/tasks/tasksSlice.js";
+import {
+  selectAllSubjects,
+  subjectAdded,
+} from "./features/subjects/subjectsSlice.js";
 
 function Planner() {
   const { state, dispatch } = useApp();
-  const reduxDispatch = useDispatch();
-  const theme = useSelector((rootState) => rootState.ui.theme);
-  const [draft, setDraft] = useState("");
-  const [newSubject, setNewSubject] = useState("");
-  const [selectedSubject, setSelectedSubject] = useState(state.subjects[0]?.id ?? "");
+const reduxDispatch = useDispatch();
+const theme = useSelector((rootState) => rootState.ui.theme);
+const tasks = useSelector((rootState) => rootState.tasks);
+const subjects = useSelector(selectAllSubjects);
+const completedCount = useSelector(selectCompletedCount);
 
+const [draft, setDraft] = useState("");
+const [newSubject, setNewSubject] = useState("");
+const [selectedSubject, setSelectedSubject] = useState(subjects[0]?.id ?? "");
   useEffect(() => {
     if (!state.timer.running) return;
     const interval = setInterval(() => dispatch({ type: "TICK_TIMER" }), 1000);
@@ -20,36 +32,43 @@ function Planner() {
   }, [state.timer.running, dispatch]);
 
   const dark = theme === "dark";
-  const panel = dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200";
+  const panel = dark
+    ? "bg-slate-900 border-slate-800"
+    : "bg-white border-slate-200";
   const muted = dark ? "text-slate-400" : "text-slate-500";
-  const page = dark ? "bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900";
+  const page = dark
+    ? "bg-slate-950 text-slate-100"
+    : "bg-slate-50 text-slate-900";
 
-  const visibleTasks = state.tasks.filter((task) => {
-    const matchesSearch = task.title.toLowerCase().includes(state.search.toLowerCase());
+  const visibleTasks = tasks.filter((task) => {
+    const matchesSearch = task.title
+      .toLowerCase()
+      .includes(state.search.toLowerCase());
     const matchesFilter =
       state.filter === "all" ||
       (state.filter === "active" && !task.done) ||
       (state.filter === "done" && task.done);
     return matchesSearch && matchesFilter;
   });
-
-  const completedCount = state.tasks.filter((task) => task.done).length;
-  const studyMinutes = state.sessions.reduce((sum, session) => sum + session.minutes, 0);
-  const activeSubject = state.subjects.find((subject) => subject.id === state.timer.subjectId);
+  const studyMinutes = state.sessions.reduce(
+    (sum, session) => sum + session.minutes,
+    0,
+  );
+  const activeSubject = subjects.find(
+    (subject) => subject.id === state.timer.subjectId,
+  );
 
   function addTask(event) {
     event.preventDefault();
     if (!draft.trim()) return;
-    dispatch({
-      type: "ADD_TASK",
-      task: {
-        id: String(Date.now()),
+    reduxDispatch(
+      taskAdded({
         title: draft.trim(),
         subjectId: selectedSubject,
         done: false,
         dueDate: new Date().toISOString().slice(0, 10),
-      },
-    });
+      }),
+    );
     setDraft("");
   }
 
@@ -69,10 +88,13 @@ function Planner() {
     event.preventDefault();
     if (!newSubject.trim()) return;
     const id = newSubject.trim().toLowerCase().replace(/\s+/g, "-");
-    dispatch({
-      type: "ADD_SUBJECT",
-      subject: { id, name: newSubject.trim(), color: "sky" },
-    });
+    reduxDispatch(
+      subjectAdded({
+        id,
+        name: newSubject.trim(),
+        color: "sky",
+      }),
+    );
     setSelectedSubject(id);
     setNewSubject("");
   }
@@ -82,14 +104,20 @@ function Planner() {
       <div className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-bold uppercase tracking-[0.25em] text-teal-500">Twiga · Study planner</p>
-            <h1 className="mt-2 text-3xl font-bold">Your learning, in rhythm.</h1>
-            <p className={`mt-1 ${muted}`}>A little progress every day adds up.</p>
+            <p className="text-sm font-bold uppercase tracking-[0.25em] text-teal-500">
+              Twiga · Study planner
+            </p>
+            <h1 className="mt-2 text-3xl font-bold">
+              Your learning, in rhythm.
+            </h1>
+            <p className={`mt-1 ${muted}`}>
+              A little progress every day adds up.
+            </p>
           </div>
           <div className="flex items-center gap-3">
             <button
               className={`rounded-xl border px-4 py-2 ${panel}`}
-             onClick={() => reduxDispatch(themeToggled())}
+              onClick={() => reduxDispatch(themeToggled())}
             >
               {dark ? "☀️ Light" : "🌙 Dark"}
             </button>
@@ -103,7 +131,9 @@ function Planner() {
             ) : (
               <button
                 className="rounded-xl bg-teal-600 px-4 py-2 font-semibold text-white"
-                onClick={() => dispatch({ type: "LOGIN", user: { name: "Student" } })}
+                onClick={() =>
+                  dispatch({ type: "LOGIN", user: { name: "Student" } })
+                }
               >
                 Log in
               </button>
@@ -113,12 +143,14 @@ function Planner() {
 
         <section className="mb-6 grid gap-4 sm:grid-cols-3">
           {[
-            ["Tasks completed", `${completedCount} / ${state.tasks.length}`, "✅"],
+            ["Tasks completed", `${completedCount} / ${tasks.length}`, "✅"],
             ["Study sessions", String(state.sessions.length), "📚"],
             ["Minutes studied", String(studyMinutes), "⏱️"],
           ].map(([label, value, icon]) => (
             <article key={label} className={`rounded-2xl border p-5 ${panel}`}>
-              <p className={muted}>{icon} {label}</p>
+              <p className={muted}>
+                {icon} {label}
+              </p>
               <p className="mt-2 text-3xl font-bold">{value}</p>
             </article>
           ))}
@@ -135,7 +167,9 @@ function Planner() {
                 className={`w-full rounded-xl border px-3 py-2 sm:w-56 ${dark ? "border-slate-700 bg-slate-950" : "border-slate-200 bg-slate-50"}`}
                 placeholder="Search tasks..."
                 value={state.search}
-                onChange={(event) => dispatch({ type: "SET_SEARCH", search: event.target.value })}
+                onChange={(event) =>
+                  dispatch({ type: "SET_SEARCH", search: event.target.value })
+                }
               />
             </div>
 
@@ -151,11 +185,15 @@ function Planner() {
                 value={selectedSubject}
                 onChange={(event) => setSelectedSubject(event.target.value)}
               >
-                {state.subjects.map((subject) => (
-                  <option key={subject.id} value={subject.id}>{subject.name}</option>
+                {subjects.map((subject) => (
+                  <option key={subject.id} value={subject.id}>
+                    {subject.name}
+                  </option>
                 ))}
               </select>
-              <button className="rounded-xl bg-teal-600 px-4 py-2 font-semibold text-white">Add</button>
+              <button className="rounded-xl bg-teal-600 px-4 py-2 font-semibold text-white">
+                Add
+              </button>
             </form>
 
             <div className="mb-4 flex gap-2">
@@ -172,46 +210,75 @@ function Planner() {
 
             <div className="space-y-2">
               {visibleTasks.map((task) => {
-                const subject = state.subjects.find((item) => item.id === task.subjectId);
+                const subject = subjects.find(
+                  (item) => item.id === task.subjectId,
+                );
                 return (
-                  <article key={task.id} className={`flex items-center gap-3 rounded-xl border p-3 ${dark ? "border-slate-800" : "border-slate-100"}`}>
+                  <article
+                    key={task.id}
+                    className={`flex items-center gap-3 rounded-xl border p-3 ${dark ? "border-slate-800" : "border-slate-100"}`}
+                  >
                     <input
                       aria-label={`Mark ${task.title} complete`}
                       type="checkbox"
                       checked={task.done}
-                      onChange={() => dispatch({ type: "TOGGLE_TASK", id: task.id })}
+                      onChange={() => reduxDispatch(taskToggled(task.id))}
                       className="h-4 w-4 accent-teal-600"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className={task.done ? `truncate line-through ${muted}` : "truncate font-medium"}>{task.title}</p>
-                      <p className={`text-xs ${muted}`}>{subject?.name ?? "No subject"} · Due {task.dueDate}</p>
+                      <p
+                        className={
+                          task.done
+                            ? `truncate line-through ${muted}`
+                            : "truncate font-medium"
+                        }
+                      >
+                        {task.title}
+                      </p>
+                      <p className={`text-xs ${muted}`}>
+                        {subject?.name ?? "No subject"} · Due {task.dueDate}
+                      </p>
                     </div>
                     <button
                       className={`px-2 ${muted}`}
                       aria-label={`Delete ${task.title}`}
-                      onClick={() => dispatch({ type: "DELETE_TASK", id: task.id })}
+                      onClick={() => reduxDispatch(taskDeleted(task.id))}
                     >
                       ×
                     </button>
                   </article>
                 );
               })}
-              {visibleTasks.length === 0 && <p className={`py-6 text-center ${muted}`}>No tasks match.</p>}
+              {visibleTasks.length === 0 && (
+                <p className={`py-6 text-center ${muted}`}>No tasks match.</p>
+              )}
             </div>
           </section>
 
           <div className="space-y-6">
             <section className={`rounded-2xl border p-5 sm:p-6 ${panel}`}>
               <h2 className="text-xl font-bold">Focus timer</h2>
-              <p className={`mt-1 ${muted}`}>Choose a subject and focus for a while.</p>
+              <p className={`mt-1 ${muted}`}>
+                Choose a subject and focus for a while.
+              </p>
               <div className="my-6 text-center text-5xl font-bold tabular-nums">
-                {String(Math.floor(state.timer.elapsedSeconds / 60)).padStart(2, "0")}:
-                {String(state.timer.elapsedSeconds % 60).padStart(2, "0")}
+                {String(Math.floor(state.timer.elapsedSeconds / 60)).padStart(
+                  2,
+                  "0",
+                )}
+                :{String(state.timer.elapsedSeconds % 60).padStart(2, "0")}
               </div>
               {state.timer.running ? (
                 <div className="text-center">
-                  <p className={`mb-3 ${muted}`}>Studying {activeSubject?.name}</p>
-                  <button onClick={stopTimer} className="rounded-xl bg-rose-600 px-5 py-2 font-semibold text-white">Stop session</button>
+                  <p className={`mb-3 ${muted}`}>
+                    Studying {activeSubject?.name}
+                  </p>
+                  <button
+                    onClick={stopTimer}
+                    className="rounded-xl bg-rose-600 px-5 py-2 font-semibold text-white"
+                  >
+                    Stop session
+                  </button>
                 </div>
               ) : (
                 <div className="flex gap-2">
@@ -220,12 +287,19 @@ function Planner() {
                     value={selectedSubject}
                     onChange={(event) => setSelectedSubject(event.target.value)}
                   >
-                    {state.subjects.map((subject) => (
-                      <option key={subject.id} value={subject.id}>{subject.name}</option>
+                    {subjects.map((subject) => (
+                      <option key={subject.id} value={subject.id}>
+                        {subject.name}
+                      </option>
                     ))}
                   </select>
                   <button
-                    onClick={() => dispatch({ type: "START_TIMER", subjectId: selectedSubject })}
+                    onClick={() =>
+                      dispatch({
+                        type: "START_TIMER",
+                        subjectId: selectedSubject,
+                      })
+                    }
                     className="rounded-xl bg-teal-600 px-5 py-2 font-semibold text-white"
                   >
                     Start
@@ -237,8 +311,11 @@ function Planner() {
             <section className={`rounded-2xl border p-5 sm:p-6 ${panel}`}>
               <h2 className="text-xl font-bold">Subjects</h2>
               <div className="my-3 flex flex-wrap gap-2">
-                {state.subjects.map((subject) => (
-                  <span key={subject.id} className={`rounded-full px-3 py-1 text-sm ${dark ? "bg-slate-800" : "bg-teal-50 text-teal-800"}`}>
+                {subjects.map((subject) => (
+                  <span
+                    key={subject.id}
+                    className={`rounded-full px-3 py-1 text-sm ${dark ? "bg-slate-800" : "bg-teal-50 text-teal-800"}`}
+                  >
                     {subject.name}
                   </span>
                 ))}
@@ -250,20 +327,39 @@ function Planner() {
                   value={newSubject}
                   onChange={(event) => setNewSubject(event.target.value)}
                 />
-                <button className={`rounded-xl px-3 py-2 ${dark ? "bg-slate-800" : "bg-slate-100"}`}>Add</button>
+                <button
+                  className={`rounded-xl px-3 py-2 ${dark ? "bg-slate-800" : "bg-slate-100"}`}
+                >
+                  Add
+                </button>
               </form>
             </section>
 
             <section className={`rounded-2xl border p-5 sm:p-6 ${panel}`}>
               <h2 className="text-xl font-bold">Recent sessions</h2>
               {state.sessions.length === 0 ? (
-                <p className={`mt-2 ${muted}`}>Your study history will show here.</p>
+                <p className={`mt-2 ${muted}`}>
+                  Your study history will show here.
+                </p>
               ) : (
                 <ul className="mt-3 space-y-2">
-                  {state.sessions.slice(-4).reverse().map((session) => {
-                    const subject = state.subjects.find((item) => item.id === session.subjectId);
-                    return <li key={session.id} className={`flex justify-between ${muted}`}><span>{subject?.name ?? "Study session"}</span><span>{session.minutes} min</span></li>;
-                  })}
+                  {state.sessions
+                    .slice(-4)
+                    .reverse()
+                    .map((session) => {
+                      const subject = subjects.find(
+                        (item) => item.id === session.subjectId,
+                      );
+                      return (
+                        <li
+                          key={session.id}
+                          className={`flex justify-between ${muted}`}
+                        >
+                          <span>{subject?.name ?? "Study session"}</span>
+                          <span>{session.minutes} min</span>
+                        </li>
+                      );
+                    })}
                 </ul>
               )}
             </section>
@@ -276,5 +372,9 @@ function Planner() {
 
 export default function App() {
   useThemeEffect();
-  return <AppProvider><Planner /></AppProvider>;
+  return (
+    <AppProvider>
+      <Planner />
+    </AppProvider>
+  );
 }
