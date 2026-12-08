@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
 import { AppProvider, useApp } from "./context/AppContext";
+import { useDispatch, useSelector } from "react-redux";
+import { themeToggled } from "./features/ui/uiSlice.js";
+import { useThemeEffect } from "./hooks/useThemeEffect.js";
+
 
 function Planner() {
   const { state, dispatch } = useApp();
+  const reduxDispatch = useDispatch();
+  const theme = useSelector((rootState) => rootState.ui.theme);
   const [draft, setDraft] = useState("");
   const [newSubject, setNewSubject] = useState("");
   const [selectedSubject, setSelectedSubject] = useState(state.subjects[0]?.id ?? "");
@@ -13,7 +19,7 @@ function Planner() {
     return () => clearInterval(interval);
   }, [state.timer.running, dispatch]);
 
-  const dark = state.theme === "dark";
+  const dark = theme === "dark";
   const panel = dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200";
   const muted = dark ? "text-slate-400" : "text-slate-500";
   const page = dark ? "bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900";
@@ -83,7 +89,7 @@ function Planner() {
           <div className="flex items-center gap-3">
             <button
               className={`rounded-xl border px-4 py-2 ${panel}`}
-              onClick={() => dispatch({ type: "TOGGLE_THEME" })}
+             onClick={() => reduxDispatch(themeToggled())}
             >
               {dark ? "☀️ Light" : "🌙 Dark"}
             </button>
@@ -269,5 +275,6 @@ function Planner() {
 }
 
 export default function App() {
+  useThemeEffect();
   return <AppProvider><Planner /></AppProvider>;
 }

@@ -17,13 +17,14 @@ const startingState = {
   search: "",
   timer: { running: false, startedAt: null, subjectId: null, elapsedSeconds: 0 },
   sessions: [],
-  theme: "light",
   user: null,
 };
 
 function loadFromStorage() {
   try {
-    return { ...startingState, ...JSON.parse(localStorage.getItem("twiga")) };
+    const saved = JSON.parse(localStorage.getItem("twiga"));
+    if (saved) delete saved.theme;
+    return { ...startingState, ...saved };
   } catch {
     return startingState;
   }
@@ -61,8 +62,6 @@ function appReducer(state, action) {
         timer: { running: false, startedAt: null, subjectId: null, elapsedSeconds: 0 },
         sessions: [...state.sessions, action.session],
       };
-    case "TOGGLE_THEME":
-      return { ...state, theme: state.theme === "dark" ? "light" : "dark" };
     case "LOGIN":
       return { ...state, user: action.user };
     case "LOGOUT":
